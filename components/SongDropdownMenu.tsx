@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { Song } from '../types';
 import { useI18n } from '../context/I18nContext';
+import { CAPS } from '../capabilities';
 import {
     Video,
     Edit3,
@@ -201,7 +202,7 @@ export const SongDropdownMenu: React.FC<SongDropdownMenuProps> = ({
                     onClick={() => handleAction(onReusePrompt)}
                 />
             )}
-            {onUseAsReference && (
+            {CAPS.referenceAudio && onUseAsReference && (
                 <MenuItem
                     icon={<Layers size={14} />}
                     label={t('useAsReference')}
@@ -209,7 +210,7 @@ export const SongDropdownMenu: React.FC<SongDropdownMenuProps> = ({
                     disabled={!song.audioUrl}
                 />
             )}
-            {onCoverSong && (
+            {CAPS.cover && onCoverSong && (
                 <MenuItem
                     icon={<Layers size={14} />}
                     label={t('coverSong')}

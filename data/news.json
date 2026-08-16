@@ -1,10 +1,30 @@
 [
   {
-    "id": "v1-cpp-migration",
-    "date": "2026-03-13",
-    "title": "Switched to Acestep.cpp Backend",
-    "body": "This forks builds on top of the acestep.cpp project for native AceStep inference using zero Python/Gradio/etc",
-    "tags": ["backend", "experimental"]
+    "id": "gpu-autodetect",
+    "date": "2026-08-16",
+    "title": "One-command setup with GPU autodetect",
+    "body": "./setup.sh reads your card's compute capability and VRAM, compiles the engine's CUDA kernels for that architecture, picks a quantisation tier to match, generates a secret and starts the stack. Only the balanced tier (the tuned RTX 3060 preset) has been verified by ear — the script tells you when it picks something else.",
+    "tags": ["setup", "gpu"]
+  },
+  {
+    "id": "minimax-parameter-ranges",
+    "date": "2026-08-16",
+    "title": "Parameter ranges matched to the model",
+    "body": "The advanced sliders came from ACE-Step and used its scale — guidance defaulted to 9.0 where MiniMax wants 1.7, which clipped the output into noise. Ranges now reflect what this model actually tolerates, and the server replaces out-of-range values with defaults rather than trusting the client.",
+    "tags": ["quality", "fix"]
+  },
+  {
+    "id": "runs-offline",
+    "date": "2026-08-16",
+    "title": "Nothing leaves your machine",
+    "body": "Cover art is generated locally from the track id instead of being fetched from a placeholder service, and Inter is self-hosted. The app now makes no third-party request at all, and works with no internet.",
+    "tags": ["privacy", "offline"]
+  },
+  {
+    "id": "minimax-backend",
+    "date": "2026-08-15",
+    "title": "MiniMax Music 3 on a 12 GB card",
+    "body": "This fork runs MiniMax Music 3 through a patched audio.cpp — the autoregressive stage, flow matching and the vocoder in one native binary, no Python. Tuned for low-end GPUs: AB2 solver at 15 steps, batched CFG, and quantised weights.",
+    "tags": ["backend", "performance"]
   }
-
 ]

@@ -6,6 +6,7 @@ import { useI18n } from '../context/I18nContext';
 import { ArrowLeft, Play, Pause, Heart, Share2, MoreHorizontal, ThumbsDown, Music as MusicIcon, Edit3, Eye } from 'lucide-react';
 import { ShareModal } from './ShareModal';
 import { SongDropdownMenu } from './SongDropdownMenu';
+import { coverArt } from '../services/coverArt';
 
 interface SongProfileProps {
     songId: string;
@@ -22,8 +23,8 @@ interface SongProfileProps {
 const updateMetaTags = (song: Song) => {
     const baseUrl = window.location.origin;
     const songUrl = `${baseUrl}/song/${song.id}`;
-    const title = `${song.title} by ${song.creator || 'Unknown Artist'} | ACE-Step UI`;
-    const description = `Listen to "${song.title}" - ${song.style}. ${song.viewCount || 0} plays, ${song.likeCount || 0} likes. Create your own AI music with ACE-Step UI.`;
+    const title = `${song.title} by ${song.creator || 'Unknown Artist'} | MiniMax Music UI`;
+    const description = `Listen to "${song.title}" - ${song.style}. ${song.viewCount || 0} plays, ${song.likeCount || 0} likes. Create your own AI music with MiniMax Music UI.`;
 
     document.title = title;
 
@@ -63,8 +64,8 @@ const updateMetaTags = (song: Song) => {
 };
 
 const resetMetaTags = () => {
-    document.title = 'ACE-Step UI - Local AI Music Generator';
-    const defaultDescription = 'Create original music with AI locally. Generate songs in any style with custom lyrics and professional quality using ACE-Step.';
+    document.title = 'MiniMax Music UI - Local AI Music Generator';
+    const defaultDescription = 'Create original music with AI locally. Generate songs in any style with custom lyrics and professional quality using MiniMax Music 3.';
     const defaultImage = '/og-image.png';
 
     const updateMeta = (selector: string, content: string) => {
@@ -73,11 +74,11 @@ const resetMetaTags = () => {
     };
 
     updateMeta('meta[name="description"]', defaultDescription);
-    updateMeta('meta[property="og:title"]', 'ACE-Step UI - Local AI Music Generator');
+    updateMeta('meta[property="og:title"]', 'MiniMax Music UI - Local AI Music Generator');
     updateMeta('meta[property="og:description"]', defaultDescription);
     updateMeta('meta[property="og:image"]', defaultImage);
     updateMeta('meta[property="og:type"]', 'website');
-    updateMeta('meta[name="twitter:title"]', 'ACE-Step UI - Local AI Music Generator');
+    updateMeta('meta[name="twitter:title"]', 'MiniMax Music UI - Local AI Music Generator');
     updateMeta('meta[name="twitter:description"]', defaultDescription);
     updateMeta('meta[name="twitter:image"]', defaultImage);
 };
@@ -115,7 +116,7 @@ export const SongProfile: React.FC<SongProfileProps> = ({ songId, onBack, onPlay
                 title: response.song.title,
                 lyrics: response.song.lyrics,
                 style: response.song.style,
-                coverUrl: `https://picsum.photos/seed/${response.song.id}/400/400`,
+                coverUrl: coverArt(response.song.id, 400),
                 duration: response.song.duration
                     ? `${Math.floor(response.song.duration / 60)}:${String(Math.floor(response.song.duration % 60)).padStart(2, '0')}`
                     : '0:00',

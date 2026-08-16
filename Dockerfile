@@ -60,19 +60,27 @@ ENV NODE_ENV=production \
     MINIMAX_MODEL_DIR=/models/MiniMax-Music3-GGUF \
     MINIMAX_BACKEND=cuda \
     MINIMAX_DEPTH_GGUF=rvq_depth_decoder_q4_k.gguf \
-    AUDIO_DIR=/data/audio \
+    AUDIO_DIR=/storage/audio \
+    DATABASE_PATH=/storage/minimax.db \
     MM3_SOLVER=ab2 \
     MM3_AR_CFG_FRAMES=50 \
     MM3_NO_ACT_CAST=1 \
     MM3_DEPTH_B1=1 \
     GGML_CUDA_MMVQ_MAX=4
 
-RUN mkdir -p /data/audio
+# /storage holds the SQLite database and every generated track. Declaring it a
+# volume means a plain `docker run` still persists them; docker-compose.yml
+# bind-mounts ./storage over it so they land next to the repo instead.
+RUN mkdir -p /storage/audio
 
-VOLUME ["/models", "/data"]
+VOLUME ["/models", "/storage"]
 EXPOSE 3001
-HEALTHCHECK --interval=30s --timeout=5s --start-period=20s \
-  CMD curl -fsS http://localhost:3001/health || exit 1
+# Healthy means the engine can actually generate, not merely that the process
+# is listening — a container that has lost its GPU answers /health perfectly
+# well while being useless. `restart: unless-stopped` does not act on health,
+# so reporting the truth here costs nothing and makes `docker ps` informative.
+HEALTHCHECK --interval=30s --timeout=10s --start-period=30s \
+  CMD curl -fsS http://localhost:3001/health | grep -q '"ready":true' || exit 1
 
 # tsx is the runtime loader; run from server/ so it resolves from server/node_modules.
 # Static paths are __dirname-based, so /app/dist is still found correctly.

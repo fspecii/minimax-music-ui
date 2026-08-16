@@ -4,6 +4,7 @@ import { X, Play, Pause, Download, Wand2, Image as ImageIcon, Music, Video, Load
 import { FFmpeg } from '@ffmpeg/ffmpeg';
 import { fetchFile, toBlobURL } from '@ffmpeg/util';
 import { useResponsive } from '../context/ResponsiveContext';
+import { coverArt } from '../services/coverArt';
 
 interface VideoGeneratorModalProps {
   isOpen: boolean;
@@ -292,7 +293,7 @@ export const VideoGeneratorModal: React.FC<VideoGeneratorModalProps> = ({ isOpen
     if (backgroundType === 'custom' && customImage) {
       img.src = customImage;
     } else {
-      img.src = `https://picsum.photos/seed/${backgroundSeed}/1920/1080?blur=4`;
+      img.src = coverArt(backgroundSeed, 1920);
     }
     img.onload = () => {
       bgImageRef.current = img;

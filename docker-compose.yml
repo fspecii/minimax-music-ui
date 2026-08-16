@@ -3,18 +3,35 @@ services:
     build:
       context: .
       args:
+        # Which CUDA architecture the engine's kernels are compiled for.
+        # setup.sh detects this from the installed GPU and writes it to .env.
         # 86 = RTX 30xx · 89 = RTX 40xx · 120 = Blackwell
-        CUDA_ARCH: "86"
+        CUDA_ARCH: "${CUDA_ARCH:-86}"
     image: minimax-music-ui:latest
     container_name: minimax-music-ui
     ports:
       - "3001:3001"
     volumes:
-      # Download once:  hf download audio-cpp/MiniMax-Music3-GGUF --local-dir ./models/MiniMax-Music3-GGUF
-      - ./models:/models
-      - ./data:/data
+      # Model weights. setup.sh downloads them into ./models, but point
+      # MODELS_HOST_DIR at an existing copy to reuse one you already have.
+      - ${MODELS_HOST_DIR:-./models}:/models:ro
+      # Everything the instance accumulates: the SQLite database (accounts and
+      # job history) and every generated track. This has to be a real mount —
+      # without it the container's writes live in the image layer and are lost
+      # the moment it is recreated.
+      - ./storage:/storage
     environment:
-      MINIMAX_BACKEND: cuda
+      MINIMAX_BACKEND:  "${MINIMAX_BACKEND:-cuda}"
+      # Where the weights sit *inside* the container, under the mount above.
+      MINIMAX_MODEL_DIR: "${MINIMAX_MODEL_DIR:-/models/MiniMax-Music3-GGUF}"
+      MINIMAX_LM_GGUF:  "${MINIMAX_LM_GGUF:-}"
+      MINIMAX_DEPTH_GGUF: "${MINIMAX_DEPTH_GGUF:-rvq_depth_decoder_q4_k.gguf}"
+      # Keep these pointed inside /storage so they survive a recreate.
+      DATABASE_PATH:    "${DATABASE_PATH:-/storage/minimax.db}"
+      AUDIO_DIR:        "${AUDIO_DIR:-/storage/audio}"
+      # setup.sh generates a random secret. The app refuses to listen on a
+      # non-loopback interface with the built-in default.
+      JWT_SECRET:       "${JWT_SECRET:-}"
     deploy:
       resources:
         reservations:
@@ -23,3 +40,12 @@ services:
               count: 1
               capabilities: [gpu]
     restart: unless-stopped
+    healthcheck:
+      # Reports unhealthy when the engine cannot run (missing weights, no GPU),
+      # not just when the process is down. See `docker compose logs` or
+      # curl /health for the specific reason.
+      test: ["CMD-SHELL", "curl -sf http://localhost:3001/health | grep -q '\"ready\":true' || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s

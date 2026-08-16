@@ -152,5 +152,5 @@ export interface UserProfile {
   };
 }
 
-// Simplified views for ACE-Step UI
+// Simplified views for MiniMax Music UI
 export type View = 'create' | 'library' | 'models' | 'profile' | 'song' | 'playlist' | 'search' | 'news' | 'debug';

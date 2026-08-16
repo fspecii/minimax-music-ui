@@ -4,6 +4,7 @@ import { Song, Playlist } from '../types';
 import { songsApi, usersApi, playlistsApi, searchApi, UserProfile, getAudioUrl } from '../services/api';
 import { useI18n } from '../context/I18nContext';
 import { GENRE_KEYS } from '../data/genres';
+import { coverArt } from '../services/coverArt';
 
 interface SearchPageProps {
   onPlaySong?: (song: Song, list?: Song[]) => void;
@@ -58,7 +59,7 @@ export const SearchPage: React.FC<SearchPageProps> = ({
     title: s.title,
     lyrics: s.lyrics || '',
     style: s.style || s.caption || '',
-    coverUrl: s.cover_url || s.coverUrl || `https://picsum.photos/seed/${s.id}/400/400`,
+    coverUrl: s.cover_url || s.coverUrl || coverArt(s.id, 400),
     duration: s.duration ? (typeof s.duration === 'string' ? s.duration : `${Math.floor(s.duration / 60)}:${String(Math.floor(s.duration % 60)).padStart(2, '0')}`) : '0:00',
     createdAt: new Date(s.created_at || s.createdAt),
     tags: s.tags || [],
@@ -478,7 +479,7 @@ const FeaturedSongCard: React.FC<FeaturedSongCardProps> = ({
           <span className="font-semibold text-zinc-900 dark:text-white text-sm truncate max-w-[140px]">{song.title}</span>
           {song.isPublic !== false && (
             <span className="flex-shrink-0 text-[8px] font-bold text-white bg-gradient-to-r from-pink-500 to-purple-500 px-1 py-0.5 rounded">
-              v5
+              MM3
             </span>
           )}
         </div>
@@ -575,7 +576,7 @@ const PlaylistCard: React.FC<PlaylistCardProps> = ({
     >
       <div className="aspect-square rounded-lg overflow-hidden mb-2 shadow-md relative bg-zinc-200 dark:bg-zinc-800">
         <img
-          src={playlist.cover_url || `https://picsum.photos/seed/${playlist.id}/400/400`}
+          src={playlist.cover_url || coverArt(playlist.id, 400)}
           alt={playlist.name}
           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
         />

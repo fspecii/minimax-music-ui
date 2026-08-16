@@ -24,6 +24,7 @@ import { NewsPage } from './components/NewsPage';
 import { ModelManager } from './components/ModelManager';
 import { ConfirmDialog } from './components/ConfirmDialog';
 import { DebugPanel } from './components/DebugPanel';
+import { coverArt } from './services/coverArt';
 
 
 function AppContent() {
@@ -321,7 +322,7 @@ function AppContent() {
           title: s.title,
           lyrics: s.lyrics,
           style: s.style,
-          coverUrl: `https://picsum.photos/seed/${s.id}/400/400`,
+          coverUrl: coverArt(s.id, 400),
           duration: s.duration && s.duration > 0 ? `${Math.floor(s.duration / 60)}:${String(Math.floor(s.duration % 60)).padStart(2, '0')}` : '0:00',
           createdAt: new Date(s.created_at || s.createdAt),
           tags: s.tags || [],
@@ -516,6 +517,7 @@ function AppContent() {
     };
 
     const onLoadedMetadata = () => {
+      clearStallTimer();
       setDuration(audio.duration);
       applyPendingSeek();
     };
@@ -532,7 +534,25 @@ function AppContent() {
       playNextRef.current();
     };
 
+    // The media element can accept a source, start loading and then simply
+    // stop — no error, no metadata, no timeupdate. Without this the transport
+    // sits at 0:00 / 0:00 indefinitely and looks like the app is playing
+    // something silent, which is indistinguishable from a bad render.
+    let stallTimer: ReturnType<typeof setTimeout> | null = null;
+    const clearStallTimer = () => { if (stallTimer) { clearTimeout(stallTimer); stallTimer = null; } };
+    const onStalled = () => {
+      clearStallTimer();
+      stallTimer = setTimeout(() => {
+        if (audio.readyState === 0) {
+          console.error('Audio stalled: no data after 15s for', audio.currentSrc);
+          showToast(t('unableToPlay'), 'error');
+          setIsPlaying(false);
+        }
+      }, 15000);
+    };
+
     const onError = (e: Event) => {
+      clearStallTimer();
       if (audio.error && audio.error.code !== 1) {
         console.error("Audio playback error:", audio.error);
         if (audio.error.code === 4) {
@@ -545,6 +565,7 @@ function AppContent() {
     };
 
     audio.addEventListener('timeupdate', onTimeUpdate);
+    audio.addEventListener('stalled', onStalled);
     audio.addEventListener('loadedmetadata', onLoadedMetadata);
     audio.addEventListener('canplay', onCanPlay);
     audio.addEventListener('progress', onProgress);
@@ -552,8 +573,10 @@ function AppContent() {
     audio.addEventListener('error', onError);
 
     return () => {
+      clearStallTimer();
       audio.pause();
       audio.removeEventListener('timeupdate', onTimeUpdate);
+      audio.removeEventListener('stalled', onStalled);
       audio.removeEventListener('loadedmetadata', onLoadedMetadata);
       audio.removeEventListener('canplay', onCanPlay);
       audio.removeEventListener('progress', onProgress);
@@ -565,7 +588,18 @@ function AppContent() {
   // Handle Playback State
   useEffect(() => {
     const audio = audioRef.current;
-    if (!audio || !currentSong?.audioUrl) return;
+    if (!audio) return;
+
+    // A song can reach the player without a URL — an interrupted render, or a
+    // file removed underneath us. Bailing out silently left the transport
+    // showing a pause button and 0:00 forever, so say what happened instead.
+    if (!currentSong?.audioUrl) {
+      if (currentSong && isPlaying) {
+        showToast(t('songNotAvailable'), 'error');
+        setIsPlaying(false);
+      }
+      return;
+    }
 
     const playAudio = async () => {
       try {
@@ -660,7 +694,7 @@ function AppContent() {
         title: s.title,
         lyrics: s.lyrics,
         style: s.style,
-        coverUrl: `https://picsum.photos/seed/${s.id}/400/400`,
+        coverUrl: coverArt(s.id, 400),
         duration: s.duration && s.duration > 0 ? `${Math.floor(s.duration / 60)}:${String(Math.floor(s.duration % 60)).padStart(2, '0')}` : '0:00',
         createdAt: new Date(s.created_at),
         tags: s.tags || [],
@@ -769,7 +803,7 @@ function AppContent() {
     title: params.title || 'Generating...',
     lyrics: '',
     style: params.style || params.songDescription || '',
-    coverUrl: 'https://picsum.photos/200/200?blur=10',
+    coverUrl: coverArt('placeholder', 200),
     duration: '--:--',
     createdAt: createdAt ? new Date(createdAt) : new Date(),
     isGenerating: true,
@@ -795,7 +829,7 @@ function AppContent() {
       title: params.title || 'Generating...',
       lyrics: '',
       style: params.style,
-      coverUrl: 'https://picsum.photos/200/200?blur=10',
+      coverUrl: coverArt('placeholder', 200),
       duration: '--:--',
       createdAt: new Date(),
       isGenerating: true,

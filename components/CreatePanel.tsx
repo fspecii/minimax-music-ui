@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import { CAPS } from '../capabilities';
 import { Sparkles, ChevronDown, Settings2, Trash2, Music2, Sliders, Dices, Hash, RefreshCw, Plus, Upload, Play, Pause, Loader2, AlertTriangle, CheckCircle2, ExternalLink, Info } from 'lucide-react';
 import { GenerationParams, Song } from '../types';
 import { useAuth } from '../context/AuthContext';
@@ -110,6 +111,22 @@ const VOCAL_LANGUAGE_KEYS = [
   { value: 'zh', key: 'vocalChineseMandarin' as const },
 ];
 
+/**
+ * Settings persisted by an earlier ACE-Step build live on a different scale
+ * (its guidance default was 9.0 where MiniMax is trained for 1.7). Reading
+ * those back would silently produce clipped, distorted audio, so any saved
+ * value outside MiniMax's supported range is discarded in favour of the default.
+ */
+function sanitiseSaved(name: string, saved: unknown, min: number, max: number, def: number): number {
+  const v = typeof saved === 'number' && Number.isFinite(saved) ? saved : undefined;
+  if (v === undefined) return def;
+  if (v < min || v > max) {
+    console.warn(`[minimax] discarding saved ${name}=${v}; outside [${min}..${max}], using ${def}`);
+    return def;
+  }
+  return v;
+}
+
 export const CreatePanel: React.FC<CreatePanelProps> = ({
   onGenerate,
   isGenerating,
@@ -183,7 +200,7 @@ export const CreatePanel: React.FC<CreatePanelProps> = ({
     const stored = localStorage.getItem('ace-bulkCount');
     return stored ? Number(stored) : 1;
   });
-  const [guidanceScale, setGuidanceScale] = useState<number>(savedSettings.guidanceScale ?? 9.0);
+  const [guidanceScale, setGuidanceScale] = useState<number>(sanitiseSaved('guidanceScale', savedSettings.guidanceScale, 0.5, 3.0, 1.7));
   const [randomSeed, setRandomSeed] = useState<boolean>(savedSettings.randomSeed ?? true);
   const [seed, setSeed] = useState<number>(savedSettings.seed ?? -1);
   const [thinking, setThinking] = useState<boolean>(savedSettings.thinking ?? false); // Default false for GPU compatibility
@@ -192,7 +209,7 @@ export const CreatePanel: React.FC<CreatePanelProps> = ({
     const saved = savedSettings.audioFormat;
     return (saved === 'wav' || saved === 'mp3') ? saved : 'mp3';
   });
-  const [inferenceSteps, setInferenceSteps] = useState<number>(savedSettings.inferenceSteps ?? 12);
+  const [inferenceSteps, setInferenceSteps] = useState<number>(sanitiseSaved('inferenceSteps', savedSettings.inferenceSteps, 4, 60, 15));
   const [inferMethod, setInferMethod] = useState<'ode' | 'sde'>(savedSettings.inferMethod ?? 'ode');
   const [lmBackend, setLmBackend] = useState<'pt' | 'vllm'>(savedSettings.lmBackend ?? 'pt');
   const [lmModel, setLmModel] = useState(() => {
@@ -203,8 +220,8 @@ export const CreatePanel: React.FC<CreatePanelProps> = ({
   // LM Parameters (under Expert)
   const [showLmParams, setShowLmParams] = useState(false);
   const [lmTemperature, setLmTemperature] = useState<number>(savedSettings.lmTemperature ?? 0.8);
-  const [lmCfgScale, setLmCfgScale] = useState<number>(savedSettings.lmCfgScale ?? 2.2);
-  const [lmTopK, setLmTopK] = useState<number>(savedSettings.lmTopK ?? 0);
+  const [lmCfgScale, setLmCfgScale] = useState<number>(sanitiseSaved('lmCfgScale', savedSettings.lmCfgScale, 0.5, 3.0, 1.5));
+  const [lmTopK, setLmTopK] = useState<number>(sanitiseSaved('lmTopK', savedSettings.lmTopK, 1, 200, 50));
   const [lmTopP, setLmTopP] = useState<number>(savedSettings.lmTopP ?? 0.92);
   const [lmNegativePrompt, setLmNegativePrompt] = useState<string>(savedSettings.lmNegativePrompt ?? '');
 
@@ -1409,12 +1426,14 @@ export const CreatePanel: React.FC<CreatePanelProps> = ({
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <div className="w-2 h-2 rounded-full bg-green-500 animate-pulse"></div>
-            <span className="text-xs font-medium text-zinc-500 dark:text-zinc-400">ACE-Step v1.5</span>
+            <span className="text-xs font-medium text-zinc-500 dark:text-zinc-400">MiniMax Music 3</span>
           </div>
 
           <div className="flex items-center gap-2">
-            {/* Model Selection */}
-            <div className="relative" ref={modelMenuRef}>
+            {/* Model Selection — MiniMax quants are selected per deployment via
+                MINIMAX_LM_GGUF / MINIMAX_DEPTH_GGUF, not per request, so this
+                ACE-Step checkpoint picker is hidden. */}
+            <div className="relative" ref={modelMenuRef} hidden={!CAPS.modelPicker}>
               <button
                 onClick={() => setShowModelMenu(!showModelMenu)}
                 className="bg-zinc-200 dark:bg-black/40 border border-zinc-300 dark:border-white/5 rounded-md px-2 py-1 text-[11px] font-medium text-zinc-900 dark:text-white hover:bg-zinc-300 dark:hover:bg-black/50 transition-colors flex items-center gap-1"
@@ -1661,8 +1680,10 @@ export const CreatePanel: React.FC<CreatePanelProps> = ({
             </div>
           </div>
 
-          {/* Audio Section */}
+          {/* Audio Section — reference/source/cover/repaint/lego.
+              MiniMax Music 3 has no audio-conditioned modes, so this is hidden. */}
           <div
+            hidden={!(CAPS.referenceAudio || CAPS.sourceAudio || CAPS.cover || CAPS.repaint || CAPS.lego)}
             onDrop={(e) => handleDrop(e, audioTab === 'lego' ? 'source' : audioTab)}
             onDragOver={handleDragOver}
             className="bg-white dark:bg-[#1a1a1f] rounded-xl border border-zinc-200 dark:border-white/5 overflow-hidden"
@@ -2185,8 +2206,8 @@ export const CreatePanel: React.FC<CreatePanelProps> = ({
             </div>
           </div>
 
-        {/* LORA CONTROL PANEL */}
-        <>
+        {/* LoRA — the GGUF runtime cannot load adapters, so this is hidden. */}
+        <div hidden={!CAPS.lora}>
             <button
               onClick={() => setShowLoraPanel(!showLoraPanel)}
               className="w-full flex items-center justify-between px-4 py-3 bg-white dark:bg-suno-card rounded-xl border border-zinc-200 dark:border-white/5 text-sm font-medium text-zinc-700 dark:text-zinc-300 hover:bg-zinc-50 dark:hover:bg-white/5 transition-colors"
@@ -2273,7 +2294,7 @@ export const CreatePanel: React.FC<CreatePanelProps> = ({
                 </div>
               </div>
             )}
-        </>
+        </div>
 
         {/* COMMON SETTINGS */}
         <div className="space-y-4">
@@ -2411,13 +2432,12 @@ export const CreatePanel: React.FC<CreatePanelProps> = ({
             <EditableSlider
               label={t('duration')}
               value={duration}
-              min={-1}
-              max={600}
+              min={5}
+              max={360}
               step={5}
               onChange={setDuration}
-              formatDisplay={(val) => val === -1 ? t('auto') : `${val}${t('seconds')}`}
-              autoLabel={t('auto')}
-              helpText="Target audio duration in seconds. −1 = LLM picks it. Clamped to [1, 600] s after generation."
+              formatDisplay={(val) => `${val}${t('seconds')}`}
+              helpText="How long the track may run, in seconds. This is a ceiling, not a target — the model ends the song when it reaches a natural finish, so a 60s request often returns less. Ask for more than you want rather than less."
             />
 
             {/* Batch Size */}
@@ -2432,7 +2452,7 @@ export const CreatePanel: React.FC<CreatePanelProps> = ({
             />
 
             {/* Bulk Generate */}
-            <div className="space-y-2">
+            <div hidden={!CAPS.batchSize} className="space-y-2">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-1.5">
                   <label className="text-xs font-medium text-zinc-600 dark:text-zinc-400">{t('bulkGenerate')}</label>
@@ -2543,26 +2563,27 @@ export const CreatePanel: React.FC<CreatePanelProps> = ({
             <EditableSlider
               label={t('inferenceSteps')}
               value={inferenceSteps}
-              min={1}
-              max={isTurboModel(selectedModel) ? 20 : 200}
+              min={10}
+              max={60}
               step={1}
               onChange={setInferenceSteps}
-              helpText="Number of denoising steps. Turbo preset: 8. SFT/base preset: 50. More steps = better quality but slower."
+              helpText="Denoising steps for the flow-matching stage. 15 is this fork's tuned default — with the AB2 solver it matches 30-step quality. Below 10 the output measurably degrades toward noise, so the slider stops there; above ~25 costs time for no audible gain."
             />
 
             {/* Guidance Scale */}
             <EditableSlider
               label={t('guidanceScale')}
               value={guidanceScale}
-              min={0}
-              max={15}
+              min={0.5}
+              max={2.5}
               step={0.1}
               onChange={setGuidanceScale}
               formatDisplay={(val) => val.toFixed(1)}
-              helpText="CFG scale for the DiT. 0.0 = auto (resolved to 1.0, CFG disabled). Any value > 1.0 on a turbo model is overridden to 1.0."
+              helpText="Classifier-free guidance for the flow-matching stage. 1.7 is the default and the only value tuned by ear. MiniMax uses a far smaller range than ACE-Step: output measurably degrades as this rises, so the slider stops at 2.5 and the server rejects anything higher."
             />
 
             {/* Shift */}
+            <div hidden={!CAPS.shift}>
             <EditableSlider
               label={t('shift')}
               value={shift}
@@ -2573,16 +2594,17 @@ export const CreatePanel: React.FC<CreatePanelProps> = ({
               formatDisplay={(val) => val.toFixed(1)}
               helpText="Flow-matching schedule shift — controls the timestep distribution (shift = s·t / (1+(s−1)·t)). Turbo preset: 3.0. SFT/lego preset: 1.0. Values near 1.0 give a linear schedule; higher values front-load denoising."
             />
+            </div>
 
-            {/* ── LM sampling (ace-lm) ──────────────────────────── */}
+            {/* ── Autoregressive stage sampling ─────────────────── */}
             <>
               <div className="flex items-center gap-2 pt-1">
-                  <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest whitespace-nowrap">LM sampling (ace-lm)</span>
+                  <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest whitespace-nowrap">Autoregressive stage</span>
                   <div className="flex-1 border-t border-zinc-200 dark:border-white/10" />
                 </div>
 
                 {/* LM Model */}
-                <div className="space-y-1.5">
+                <div hidden={!CAPS.lmParams} className="space-y-1.5">
                   <div className="flex items-center gap-1.5">
                     <label className="text-xs font-medium text-zinc-600 dark:text-zinc-400">{t('lmModelLabel')}</label>
                     <span className="relative group/tip inline-flex">
@@ -2604,6 +2626,10 @@ export const CreatePanel: React.FC<CreatePanelProps> = ({
                 </div>
 
                 {/* CoT Caption toggle */}
+                {/* Conditionally rendered, not `hidden`: this row carries a
+                    `flex` class, and Tailwind's display utility overrides the
+                    [hidden] rule, so the attribute alone left it on screen. */}
+                {CAPS.chainOfThought && (
                 <div className="flex items-center justify-between py-1">
                   <div className="flex items-center gap-1.5">
                     <span className="text-xs font-medium text-zinc-600 dark:text-zinc-400">CoT Caption</span>
@@ -2621,8 +2647,10 @@ export const CreatePanel: React.FC<CreatePanelProps> = ({
                     <div className={`w-4 h-4 rounded-full bg-white transform transition-transform duration-200 shadow-sm ${useCotCaption ? 'translate-x-5' : 'translate-x-0'}`} />
                   </button>
                 </div>
+                )}
 
                 {/* LM Temperature */}
+                <div hidden={!CAPS.lmParams}>
                 <EditableSlider
                   label={t('lmTemperature')}
                   value={lmTemperature}
@@ -2633,20 +2661,22 @@ export const CreatePanel: React.FC<CreatePanelProps> = ({
                   formatDisplay={(val) => val.toFixed(2)}
                   helpText="Sampling temperature for phase 1 (lyrics/metadata) and phase 2 (audio codes). Lower = more deterministic. Default: 0.85."
                 />
+                </div>
 
                 {/* LM CFG Scale */}
                 <EditableSlider
                   label={t('lmCfgScale')}
                   value={lmCfgScale}
-                  min={1}
-                  max={5}
+                  min={0.5}
+                  max={2.5}
                   step={0.1}
                   onChange={setLmCfgScale}
                   formatDisplay={(val) => val.toFixed(1)}
-                  helpText="CFG scale for the LM. Active in phase 2 and in phase 1 when lyrics are provided. 1.0 disables CFG. Default: 2.0."
+                  helpText="Guidance for the autoregressive stage, which decides the vocal line and phrasing. Default 1.5. Raising it tightens adherence to the lyrics; too high and the delivery turns robotic."
                 />
 
                 {/* LM Top-P */}
+                <div hidden={!CAPS.lmParams}>
                 <EditableSlider
                   label={t('topP')}
                   value={lmTopP}
@@ -2657,20 +2687,21 @@ export const CreatePanel: React.FC<CreatePanelProps> = ({
                   formatDisplay={(val) => val.toFixed(2)}
                   helpText="Nucleus sampling cutoff. 1.0 disables. Default: 0.9."
                 />
+                </div>
 
                 {/* LM Top-K */}
                 <EditableSlider
                   label={t('topK')}
                   value={lmTopK}
-                  min={0}
+                  min={1}
                   max={200}
                   step={1}
                   onChange={setLmTopK}
-                  helpText="Top-K sampling. 0 disables hard top-K (top_p still applies). Default: 0."
+                  helpText="Token sampling width for the autoregressive stage. Default 50. There is no 'off' setting — 1 is greedy decoding, which makes the vocal flat and lifeless."
                 />
 
                 {/* LM Negative Prompt */}
-                <div className="space-y-1.5">
+                <div hidden={!CAPS.lmParams} className="space-y-1.5">
                   <div className="flex items-center gap-1.5">
                     <label className="text-xs font-medium text-zinc-600 dark:text-zinc-400">{t('lmNegativePrompt')}</label>
                     <span className="relative group/tip inline-flex">

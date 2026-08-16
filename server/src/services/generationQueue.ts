@@ -19,9 +19,15 @@ export interface QueueConfig {
   batchSize: number;
 }
 
+// One generation at a time by default. A single MiniMax job holds the whole
+// 11.2B pipeline on the GPU; running several concurrently exhausts VRAM on the
+// 12 GB cards this fork targets, and even where it fits it only makes every job
+// slower. Raise MAX_CONCURRENT_JOBS if you have the headroom to spare.
+const MAX_WORKERS = Math.max(1, Number(process.env.MAX_CONCURRENT_JOBS) || 1);
+
 const DEFAULT_CONFIG: QueueConfig = {
-  maxTotalWorkers: 3,
-  maxFreeWorkers: 1,
+  maxTotalWorkers: MAX_WORKERS,
+  maxFreeWorkers: MAX_WORKERS,
   maxPerUser: 1,
   batchWindowMs: 3000,
   batchSize: 4,

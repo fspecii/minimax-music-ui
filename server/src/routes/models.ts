@@ -19,7 +19,7 @@ const router = Router();
 
 // ── Catalog ──────────────────────────────────────────────────────────────────
 
-const HF_REPO = 'Serveurperso/ACE-Step-1.5-GGUF';
+const HF_REPO = 'audio-cpp/MiniMax-Music3-GGUF';
 const HF_BASE = `https://huggingface.co/${HF_REPO}/resolve/main`;
 
 // Quant availability matrix — matches upstream quantize.sh

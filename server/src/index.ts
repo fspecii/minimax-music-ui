@@ -11,8 +11,10 @@ const __filename_init = fileURLToPath(import.meta.url);
 const __dirname_init = path.dirname(__filename_init);
 dotenv.config({ path: path.join(__dirname_init, '../../.env') });
 import cron from 'node-cron';
-import { config } from './config/index.js';
-import { runCleanupJob, cleanupDeletedSongs } from './services/cleanup.js';
+import { config, DEFAULT_JWT_SECRET } from './config/index.js';
+import { checkEngineReadiness } from './services/minimax.js';
+import { coverArtSvg } from './services/coverArt.js';
+import { runCleanupJob, cleanupDeletedSongs, failInterruptedJobs } from './services/cleanup.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -32,9 +34,24 @@ import './db/migrate.js';
 const app = express();
 
 // Security headers
+// LAN-friendly hardening. This app is designed to be reached over plain HTTP on a
+// private network (http://<host-ip>:3001), so two of helmet's HTTPS-oriented
+// defaults must be off or the browser rewrites every asset URL to https:// and
+// the page fails with ERR_SSL_PROTOCOL_ERROR:
+//   * upgrade-insecure-requests  - rewrites http asset URLs to https
+//   * Strict-Transport-Security  - pins the origin to https for future visits
+// Set FORCE_HTTPS=1 when deploying behind a TLS terminator to restore both.
+const forceHttps = process.env.FORCE_HTTPS === '1';
+
 app.use(helmet({
   crossOriginResourcePolicy: { policy: 'cross-origin' },
   crossOriginEmbedderPolicy: false,
+  // helmet enables these by default; on a plain-HTTP LAN origin they make the
+  // browser rewrite asset URLs to https:// (ERR_SSL_PROTOCOL_ERROR) and warn
+  // about an untrustworthy origin. They must be switched off, not just omitted.
+  crossOriginOpenerPolicy: forceHttps,
+  originAgentCluster: forceHttps,
+  hsts: forceHttps,
   contentSecurityPolicy: {
     directives: {
       defaultSrc: ["'self'"],
@@ -49,7 +66,8 @@ app.use(helmet({
       styleSrc: ["'self'", 'https:', "'unsafe-inline'"],
       workerSrc: ["'self'", 'blob:'],
       connectSrc: ["'self'", 'blob:', 'data:'],
-      upgradeInsecureRequests: [],
+      // `null` removes helmet's default directive; omitting it would keep the default.
+      upgradeInsecureRequests: forceHttps ? [] : null,
     },
   },
 }));
@@ -67,16 +85,16 @@ app.use(cors({
       `http://127.0.0.1:${config.port}`,
     ]);
     if (loopbackOrigins.has(origin)) return callback(null, true);
-    // Allow localhost and 127.0.0.1 on any port in development
-    if (config.nodeEnv === 'development') {
-      if (origin.includes('localhost') || origin.includes('127.0.0.1')) {
-        return callback(null, true);
-      }
-      // Allow LAN IPs (192.168.x.x, 10.x.x.x, 172.16-31.x.x)
-      const lanPattern = /^https?:\/\/(192\.168\.|10\.|172\.(1[6-9]|2[0-9]|3[01])\.)/;
-      if (lanPattern.test(origin)) {
-        return callback(null, true);
-      }
+    // Private-network origins are allowed in every mode, not just development.
+    // This app is meant to be self-hosted and opened from other machines on the
+    // same LAN (http://192.168.x.x:3001); rejecting those in production made the
+    // browser receive a JSON error for every asset, while curl — which sends no
+    // Origin header — appeared to work. Set STRICT_CORS=1 to require an exact
+    // match against FRONTEND_URL instead.
+    const privateOrigin =
+      /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\]|192\.168\.|10\.|172\.(1[6-9]|2[0-9]|3[01])\.)/;
+    if (process.env.STRICT_CORS !== '1' && privateOrigin.test(origin)) {
+      return callback(null, true);
     }
     // Allow configured frontend URL
     if (origin === config.frontendUrl) {
@@ -101,13 +119,13 @@ app.use('/editor', (req, res, next) => {
 
 // Demucs Web (Stem Extraction) - requires COOP/COEP headers for SharedArrayBuffer and relaxed CSP for ONNX runtime
 app.use('/demucs-web', (req, res, next) => {
-  res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
+  if (forceHttps) res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
   res.setHeader('Cross-Origin-Embedder-Policy', 'require-corp');
   res.setHeader('Content-Security-Policy', [
     "default-src 'self'",
     "script-src 'self' 'unsafe-inline' 'unsafe-eval' blob: https://cdn.jsdelivr.net",
-    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-    "font-src 'self' https://fonts.gstatic.com",
+    "style-src 'self' 'unsafe-inline'",
+    "font-src 'self'",
     "img-src 'self' data: https:",
     "media-src 'self' blob: data: http://localhost:* https:",
     "connect-src 'self' blob: http://localhost:* https://cdn.jsdelivr.net https://huggingface.co https://*.huggingface.co https://*.hf.co",
@@ -120,7 +138,7 @@ app.use('/demucs-web', (req, res, next) => {
 // FFmpeg WASM core — served locally so the video generator works offline.
 // Requires COOP + COEP for SharedArrayBuffer (same as demucs-web).
 app.use('/ffmpeg-core', (req, res, next) => {
-  res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
+  if (forceHttps) res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
   res.setHeader('Cross-Origin-Embedder-Policy', 'require-corp');
   res.setHeader('Cross-Origin-Resource-Policy', 'same-site');
   // Serve .wasm with the correct MIME type
@@ -131,8 +149,30 @@ app.use('/ffmpeg-core', (req, res, next) => {
 }, express.static(path.join(__dirname, '../public/ffmpeg-core')));
 
 // Health check
-app.get('/health', (_req, res) => {
-  res.json({ status: 'ok', service: 'MiniMax Music UI API' });
+// Locally generated placeholder artwork. Deterministic per seed, so a song
+// keeps the same cover, and cacheable forever because it can never change.
+app.get('/api/cover/:seed', (req, res) => {
+  res.type('image/svg+xml')
+     .set('Cache-Control', 'public, max-age=31536000, immutable')
+     .send(coverArtSvg(String(req.params.seed)));
+});
+
+app.get('/health', async (_req, res) => {
+  const engine = await checkEngineReadiness();
+  // Still 200 when the engine is not ready: the server itself is healthy and
+  // able to say what is wrong, which is more useful to whoever is debugging
+  // than a container that keeps restarting.
+  res.json({
+    status: engine.ready ? 'ok' : 'degraded',
+    service: 'MiniMax Music UI API',
+    engine: {
+      ready: engine.ready,
+      backend: engine.backend,
+      modelDir: engine.modelDir,
+      ...(engine.gpu ? { gpu: engine.gpu } : {}),
+      ...(engine.problems.length ? { problems: engine.problems } : {}),
+    },
+  });
 });
 
 // oEmbed endpoint for rich embeds
@@ -214,9 +254,9 @@ app.get('/song/:id', async (req, res) => {
     }
 
     const song = result.rows[0];
-    const coverUrl = song.cover_url || `https://picsum.photos/seed/${song.id}/1200/630`;
+    const coverUrl = song.cover_url || `${config.frontendUrl}/api/cover/${song.id}`;
     const title = `${song.title} by ${song.creator}`;
-    const description = `🎵 ${song.style} • Create your own AI music free on ACE-Step UI`;
+    const description = `🎵 ${song.style} • Create your own AI music free on MiniMax Music UI`;
     const pageUrl = `${config.frontendUrl}/song/${song.id}`;
 
     res.send(`<!DOCTYPE html>
@@ -442,7 +482,7 @@ if (existsSync(DIST_DIR)) {
   // picsum placeholders, etc.) are still loadable without CORP headers.
   app.use((req, res, next) => {
     if (!req.path.startsWith('/api/') && !req.path.startsWith('/audio/')) {
-      res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
+      if (forceHttps) res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
       res.setHeader('Cross-Origin-Embedder-Policy', 'credentialless');
     }
     next();
@@ -483,8 +523,58 @@ cron.schedule('0 3 * * *', async () => {
   }
 });
 
+/**
+ * A published default secret is not a secret. If the server is reachable from
+ * anything but this machine, refuse to start until a real one is set — the
+ * alternative is an instance where any visitor can forge a token for any
+ * account. Loopback-only runs are left alone so `npm run dev` stays friction-free.
+ */
+function resolveBindHost(): string {
+  const host = process.env.HOST || '0.0.0.0';
+  const loopbackOnly = host === '127.0.0.1' || host === 'localhost' || host === '::1';
+
+  if (config.jwt.secret === DEFAULT_JWT_SECRET && !loopbackOnly) {
+    console.error(
+      '\nRefusing to start: JWT_SECRET is still the built-in default.\n' +
+      'That value ships in this repository, so anyone who can reach this server\n' +
+      'could sign a token for any account.\n\n' +
+      'Fix it with either:\n' +
+      "  ./setup.sh                       (generates one and writes .env)\n" +
+      '  JWT_SECRET=$(openssl rand -hex 32) …\n\n' +
+      'Or bind to loopback only if this really is a single-machine dev run:\n' +
+      '  HOST=127.0.0.1 …\n'
+    );
+    process.exit(1);
+  }
+  return host;
+}
+
+const BIND_HOST = resolveBindHost();
+
+// Say up front if the engine cannot run, rather than letting the first
+// generation fail minutes later with the real reason buried in a job error.
+void checkEngineReadiness().then((engine) => {
+  if (engine.ready) {
+    console.log(`[engine] ready — ${engine.gpu ?? engine.backend} · models at ${engine.modelDir}`);
+    return;
+  }
+  console.error('\n[engine] NOT READY — generation will fail until this is fixed:');
+  for (const problem of engine.problems) console.error(`  · ${problem}`);
+  // Only suggest setup.sh for the problems it actually solves; it does nothing
+  // about a container that cannot see the GPU.
+  if (engine.problems.some((p) => /Model (directory|file)|binary/.test(p))) {
+    console.error('  Run ./setup.sh to download the weights and build the engine.');
+  }
+  console.error('');
+});
+
+// Any job still marked in-flight belongs to a process that no longer exists.
+void failInterruptedJobs().catch((err) => {
+  console.error('Could not reconcile interrupted jobs:', err);
+});
+
 // Start server on all interfaces for LAN access
-app.listen(config.port, '0.0.0.0', () => {
+app.listen(config.port, BIND_HOST, () => {
   console.log(`MiniMax Music UI server running on http://localhost:${config.port}`);
   console.log(`Environment: ${config.nodeEnv}`);
   console.log(`legacy HTTP fallback: ${config.acestep.apiUrl}`);

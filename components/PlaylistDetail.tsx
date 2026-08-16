@@ -3,6 +3,7 @@ import { Song, Playlist, playlistsApi, songsApi, getAudioUrl } from '../services
 import { useAuth } from '../context/AuthContext';
 import { useI18n } from '../context/I18nContext';
 import { ArrowLeft, Play, MoreHorizontal, Clock, Calendar, Shuffle, Trash2, Mic2, Music } from 'lucide-react';
+import { coverArt } from '../services/coverArt';
 
 interface PlaylistDetailProps {
     playlistId: string;
@@ -35,7 +36,7 @@ export const PlaylistDetail: React.FC<PlaylistDetailProps> = ({ playlistId, onBa
                 title: s.title,
                 lyrics: s.lyrics,
                 style: s.style,
-                coverUrl: s.cover_url || s.coverUrl || `https://picsum.photos/seed/${s.id}/400/400`,
+                coverUrl: s.cover_url || s.coverUrl || coverArt(s.id, 400),
                 audioUrl: getAudioUrl(s.audio_url || s.audioUrl, s.id),
                 duration: s.duration,
                 bpm: s.bpm,

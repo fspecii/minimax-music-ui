@@ -8,3 +8,5 @@ models/
 *.log
 .env
 .DS_Store
+storage/
+.env.bak

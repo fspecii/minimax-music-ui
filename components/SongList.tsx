@@ -43,19 +43,16 @@ interface SongListProps {
 // Define Filter Types
 type FilterType = 'liked' | 'public' | 'private' | 'generating';
 
-// Map model ID to short display name
+// Short badge naming the model a track was rendered with.
+//
+// Upstream this distinguished ACE-Step's several checkpoints. There is only one
+// model here, so the badge is constant — kept rather than removed because
+// tracks made before a future model swap should still say what produced them.
 const getModelDisplayName = (modelId?: string): string => {
-    if (!modelId) return 'v1.5';
-    
     const mapping: Record<string, string> = {
-        'acestep-v15-base': '1.5B',
-        'acestep-v15-sft': '1.5S',
-        'acestep-v15-turbo-shift1': '1.5TS1',
-        'acestep-v15-turbo-shift3': '1.5TS3',
-        'acestep-v15-turbo-continuous': '1.5TC',
-        'acestep-v15-turbo': '1.5T',
+        'minimax-music-3': 'MM3',
     };
-    return mapping[modelId] || 'v1.5';
+    return (modelId && mapping[modelId]) || 'MM3';
 };
 
 const createDragPreview = (element: HTMLElement) => {

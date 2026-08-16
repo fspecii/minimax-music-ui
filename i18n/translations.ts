@@ -20,7 +20,7 @@ export const translations = {
     settings: 'Settings',
     
     // Username Modal
-    welcomeTitle: 'Welcome to ACE-Step UI',
+    welcomeTitle: 'Welcome to MiniMax Music UI',
     welcomeSubtitle: 'Enter your name to get started creating AI music',
     yourName: 'Your Name',
     enterYourName: 'Enter your name',
@@ -44,7 +44,7 @@ export const translations = {
     failedToDeleteSong: 'Failed to delete song',
     
     // Sidebar
-    aceStepUI: 'ACE-Step UI',
+    aceStepUI: 'MiniMax Music UI',
     collapseSidebar: 'Collapse Sidebar',
     expandSidebar: 'Expand Sidebar',
 
@@ -80,7 +80,7 @@ export const translations = {
     about: 'About',
     version: 'Version',
     localAIMusicGenerator: 'Local AI Music Generator',
-    poweredBy: 'Powered by ACE-Step 1.5. Open source and free to use.',
+    poweredBy: 'Powered by MiniMax Music 3. Open source and free to use.',
     createdBy: 'Created by Ambsd',
     localizedBy: 'Localization & Training by bdsqlsz',
     follow: 'Follow',
@@ -545,7 +545,7 @@ export const translations = {
     shareViaEmail: 'Share via Email',
     copyLink: 'Copy Link',
     emailSubject: 'Check out this AI song',
-    emailBody: 'Hey!\n\nI created this AI-generated song and thought you\'d love it:\n\n"{title}" by {creator}\n{style}\n\nListen here: {url}\n\nMade with ACE-Step UI - free and open source local AI music generation!',
+    emailBody: 'Hey!\n\nI created this AI-generated song and thought you\'d love it:\n\n"{title}" by {creator}\n{style}\n\nListen here: {url}\n\nMade with MiniMax Music UI - free and open source local AI music generation!',
     
     // Reference Modal
     referenceModalTitle: 'Reference',
@@ -579,7 +579,7 @@ export const translations = {
     settings: '设置',
     
     // Username Modal
-    welcomeTitle: '欢迎使用 ACE-Step UI',
+    welcomeTitle: '欢迎使用 MiniMax Music UI',
     welcomeSubtitle: '输入您的名字开始创作 AI 音乐',
     yourName: '您的名字',
     enterYourName: '请输入您的名字',
@@ -603,7 +603,7 @@ export const translations = {
     failedToDeleteSong: '删除歌曲失败',
     
     // Sidebar
-    aceStepUI: 'ACE-Step UI',
+    aceStepUI: 'MiniMax Music UI',
     collapseSidebar: '收起侧边栏',
     expandSidebar: '展开侧边栏',
 
@@ -639,7 +639,7 @@ export const translations = {
     about: '关于',
     version: '版本',
     localAIMusicGenerator: '本地 AI 音乐生成器',
-    poweredBy: '由 ACE-Step 1.5 驱动。开源免费使用。',
+    poweredBy: '由 MiniMax Music 3 驱动。开源免费使用。',
     createdBy: '开发者 Ambsd',
     localizedBy: '本地化翻译 & 训练 青龙圣者',
     follow: '关注',
@@ -1104,7 +1104,7 @@ export const translations = {
     shareViaEmail: '通过邮件分享',
     copyLink: '复制链接',
     emailSubject: '来听听这首AI歌曲',
-    emailBody: '嘿！\n\n我创作了这首AI生成的歌曲，觉得你会喜欢：\n\n《{title}》- {creator}\n{style}\n\n点击收听：{url}\n\n使用 ACE-Step UI 制作 - 免费开源的本地AI音乐生成工具！',
+    emailBody: '嘿！\n\n我创作了这首AI生成的歌曲，觉得你会喜欢：\n\n《{title}》- {creator}\n{style}\n\n点击收听：{url}\n\n使用 MiniMax Music UI 制作 - 免费开源的本地AI音乐生成工具！',
     
     // Reference Modal
     referenceModalTitle: '参考音频',
@@ -1138,7 +1138,7 @@ export const translations = {
     settings: '設定',
     
     // Username Modal
-    welcomeTitle: 'ACE-Step UIへようこそ',
+    welcomeTitle: 'MiniMax Music UIへようこそ',
     welcomeSubtitle: 'AI音楽作成を始めるために名前を入力してください',
     yourName: 'お名前',
     enterYourName: '名前を入力',
@@ -1162,7 +1162,7 @@ export const translations = {
     failedToDeleteSong: '曲の削除に失敗しました',
     
     // Sidebar
-    aceStepUI: 'ACE-Step UI',
+    aceStepUI: 'MiniMax Music UI',
     collapseSidebar: 'サイドバーを折りたたむ',
     expandSidebar: 'サイドバーを展開',
 
@@ -1198,7 +1198,7 @@ export const translations = {
     about: 'について',
     version: 'バージョン',
     localAIMusicGenerator: 'ローカルAI音楽ジェネレーター',
-    poweredBy: 'ACE-Step 1.5を搭載。オープンソースで無料で使用できます。',
+    poweredBy: 'MiniMax Music 3を搭載。オープンソースで無料で使用できます。',
     createdBy: '開発者 Ambsd',
     localizedBy: 'ローカライゼーション＆二次開発 bdsqlsz',
     follow: 'フォロー',
@@ -1663,7 +1663,7 @@ export const translations = {
     shareViaEmail: 'メールで共有',
     copyLink: 'リンクをコピー',
     emailSubject: 'このAI曲をチェックしてください',
-    emailBody: 'こんにちは！\n\n私がこのAI生成の曲を作りました。気に入ってもらえると思います：\n\n「{title}」by {creator}\n{style}\n\nここで聴いてください：{url}\n\nACE-Step UIで作成 - 無料でオープンソースのローカルAI音楽生成！',
+    emailBody: 'こんにちは！\n\n私がこのAI生成の曲を作りました。気に入ってもらえると思います：\n\n「{title}」by {creator}\n{style}\n\nここで聴いてください：{url}\n\nMiniMax Music UIで作成 - 無料でオープンソースのローカルAI音楽生成！',
     
     // Reference Modal
     referenceModalTitle: 'リファレンス',
@@ -1697,7 +1697,7 @@ export const translations = {
     settings: '설정',
     
     // Username Modal
-    welcomeTitle: 'ACE-Step UI에 오신 것을 환영합니다',
+    welcomeTitle: 'MiniMax Music UI에 오신 것을 환영합니다',
     welcomeSubtitle: 'AI 음악 제작을 시작하려면 이름을 입력하세요',
     yourName: '이름',
     enterYourName: '이름 입력',
@@ -1721,7 +1721,7 @@ export const translations = {
     failedToDeleteSong: '곡 삭제에 실패했습니다',
     
     // Sidebar
-    aceStepUI: 'ACE-Step UI',
+    aceStepUI: 'MiniMax Music UI',
     collapseSidebar: '사이드바 접기',
     expandSidebar: '사이드바 펼치기',
 
@@ -1757,7 +1757,7 @@ export const translations = {
     about: '정보',
     version: '버전',
     localAIMusicGenerator: '로컬 AI 음악 생성기',
-    poweredBy: 'ACE-Step 1.5 기반. 오픈 소스이며 무료로 사용 가능합니다.',
+    poweredBy: 'MiniMax Music 3 기반. 오픈 소스이며 무료로 사용 가능합니다.',
     createdBy: '개발자 Ambsd',
     localizedBy: '현지화 및 2차 개발 bdsqlsz',
     follow: '팔로우',
@@ -2222,7 +2222,7 @@ export const translations = {
     shareViaEmail: '이메일로 공유',
     copyLink: '링크 복사',
     emailSubject: '이 AI 곡을 들어보세요',
-    emailBody: '안녕하세요!\n\n제가 만든 이 AI 생성 곡을 들어보세요. 마음에 드실 거예요:\n\n"{title}" - {creator}\n{style}\n\n여기서 들으세요: {url}\n\nACE-Step UI로 제작 - 무료 오픈 소스 로컬 AI 음악 생성!',
+    emailBody: '안녕하세요!\n\n제가 만든 이 AI 생성 곡을 들어보세요. 마음에 드실 거예요:\n\n"{title}" - {creator}\n{style}\n\n여기서 들으세요: {url}\n\nMiniMax Music UI로 제작 - 무료 오픈 소스 로컬 AI 음악 생성!',
     
     // Reference Modal
     referenceModalTitle: '참조 음악',

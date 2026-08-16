@@ -160,10 +160,10 @@ export function ModelManager() {
           <h2 className="text-xl font-bold text-gray-100">Model Manager</h2>
           <p className="text-sm text-gray-400 mt-0.5">
             GGUF models from{' '}
-            <a href="https://huggingface.co/Serveurperso/ACE-Step-1.5-GGUF"
+            <a href="https://huggingface.co/audio-cpp/MiniMax-Music3-GGUF"
                target="_blank" rel="noopener noreferrer"
                className="text-purple-400 hover:underline">
-              Serveurperso/ACE-Step-1.5-GGUF
+              audio-cpp/MiniMax-Music3-GGUF
             </a>
           </p>
         </div>

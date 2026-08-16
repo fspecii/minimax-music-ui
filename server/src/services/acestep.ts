@@ -655,6 +655,8 @@ async function runViaSpawn(
         guidanceScale:  params.guidanceScale,
         seed:           params.randomSeed ? undefined : params.seed,
         vocalLanguage:  params.vocalLanguage,
+        arGuidanceScale: params.lmCfgScale,
+        topK:            params.lmTopK,
       },
       mm3Out,
       {
@@ -1017,21 +1019,56 @@ export async function getJobStatus(jobId: string): Promise<JobStatus> {
   if (job.status === 'failed')    return { status: 'failed', error: job.error };
 
   const elapsed = Math.floor((Date.now() - job.startTime) / 1000);
+  const own = estimateRuntimeSeconds(job.params.duration);
 
   if (job.status === 'queued') {
+    // Jobs run one at a time, so everything ahead has to finish first. Their
+    // real durations are not known here, so each is costed at this job's
+    // estimate — approximate, but it keeps the number moving in the right
+    // direction as the queue drains.
+    const ahead = Math.max(0, (job.queuePosition || 1) - 1);
     return {
       status: 'queued',
       queuePosition: job.queuePosition,
-      etaSeconds: (job.queuePosition || 1) * 180,
+      etaSeconds: own + ahead * own,
     };
   }
 
   return {
     status: 'running',
-    etaSeconds: Math.max(0, 180 - elapsed),
+    etaSeconds: Math.max(0, own - elapsed),
     progress: job.progress,
     stage: job.stage,
   };
+}
+
+/**
+ * Roughly how long a generation will take, in seconds.
+ *
+ * The value this replaced was a flat 180 s for every request, inherited from
+ * ACE-Step — so a 20-second clip and a six-minute song advertised the same
+ * wait, and the progress bar was wrong in both directions. MiniMax's cost is
+ * dominated by per-frame work in the autoregressive and flow stages, so it
+ * tracks the length of the output.
+ *
+ * Fitted to two measurements on a 12 GB RTX 3060 (the balanced tier):
+ * 12 s of audio in ~60 s, and 102 s in 256 s — about 2.2 s of compute per
+ * second of audio, plus ~33 s of fixed setup.
+ *
+ * Deliberately keyed off the *requested* duration rather than the delivered
+ * one, which is not known until the render finishes. Since the request is a
+ * ceiling and songs often end early, the estimate errs long — a track that
+ * arrives sooner than promised is the better failure.
+ *
+ * Override for other hardware with MM3_ETA_SETUP and MM3_ETA_PER_SECOND.
+ */
+export function estimateRuntimeSeconds(durationSec?: number): number {
+  const setup = Number(process.env.MM3_ETA_SETUP) || 33;
+  const perSecond = Number(process.env.MM3_ETA_PER_SECOND) || 2.2;
+  const requested = Number.isFinite(durationSec) && (durationSec as number) > 0
+    ? (durationSec as number)
+    : 120;
+  return Math.round(setup + perSecond * requested);
 }
 
 export function getJobRawResponse(jobId: string): unknown | null {

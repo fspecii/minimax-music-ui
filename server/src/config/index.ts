@@ -227,6 +227,8 @@ console.log(`[config] MiniMax backend: ${process.env.MINIMAX_BACKEND || 'cuda'}`
 
 const resolvedPort = parseInt(process.env.PORT || '3001', 10);
 
+export const DEFAULT_JWT_SECRET = 'ace-step-ui-local-secret';
+
 export const config = {
   port:    resolvedPort,
   nodeEnv: process.env.NODE_ENV || 'development',
@@ -285,7 +287,11 @@ export const config = {
   },
 
   jwt: {
-    secret:    process.env.JWT_SECRET || 'ace-step-ui-local-secret',
+    // DEFAULT_JWT_SECRET is a placeholder, not a secret: it is published in this
+    // repository, so anyone can mint a valid token against a server still using
+    // it. Startup refuses to bind a non-loopback interface until it is replaced
+    // (see assertUsableJwtSecret in index.ts). setup.sh generates one.
+    secret:    process.env.JWT_SECRET || DEFAULT_JWT_SECRET,
     expiresIn: '365d',
   },
 };

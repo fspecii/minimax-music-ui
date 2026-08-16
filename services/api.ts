@@ -1,4 +1,6 @@
 // Use relative URLs so Vite proxy handles them (enables LAN access)
+import { coverArt } from './coverArt';
+
 const API_BASE = '';
 
 // Resolve audio URL based on storage type
@@ -171,7 +173,7 @@ export const songsApi = {
         style: s.style,
         caption: s.caption,
         cover_url: s.cover_url,
-        coverUrl: s.cover_url || s.coverUrl || `https://picsum.photos/seed/${s.id}/400/400`,
+        coverUrl: s.cover_url || s.coverUrl || coverArt(s.id, 400),
         duration: s.duration && s.duration > 0 ? `${Math.floor(s.duration / 60)}:${String(Math.floor(s.duration % 60)).padStart(2, '0')}` : '0:00',
         createdAt: new Date(s.created_at || s.createdAt),
         created_at: s.created_at,

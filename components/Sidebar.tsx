@@ -2,6 +2,7 @@ import React from 'react';
 import { Library, Disc, Search, LogIn, LogOut, Sun, Moon, Newspaper, Box, Terminal } from 'lucide-react';
 import { View } from '../types';
 import { useI18n } from '../context/I18nContext';
+import { CAPS } from '../capabilities';
 
 interface SidebarProps {
   currentView: View;
@@ -62,7 +63,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             </svg>
           </div>
           {isOpen && (
-            <span className="text text-zinc-700 dark:text-white whitespace-nowrap">ACEStep.cpp</span>
+            <span className="text text-zinc-700 dark:text-white whitespace-nowrap">MiniMax Music</span>
           )}
         </div>
         {/* Collapse/Expand Button */}
@@ -112,13 +113,18 @@ export const Sidebar: React.FC<SidebarProps> = ({
           onClick={() => onNavigate('news')}
           isExpanded={isOpen}
         />
-        <NavItem
-          icon={<Box size={20} />}
-          label={t('models')}
-          active={currentView === 'models'}
-          onClick={() => onNavigate('models')}
-          isExpanded={isOpen}
-        />
+        {/* Model management downloads ACE-Step checkpoints; MiniMax quants are
+            chosen by setup.sh from the detected GPU, so the page has nothing to
+            manage and its endpoints do not exist. */}
+        {CAPS.modelPicker && (
+          <NavItem
+            icon={<Box size={20} />}
+            label={t('models')}
+            active={currentView === 'models'}
+            onClick={() => onNavigate('models')}
+            isExpanded={isOpen}
+          />
+        )}
         <NavItem
           icon={<Terminal size={20} />}
           label={t('debug')}
