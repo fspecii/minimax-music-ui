@@ -1,0 +1,10 @@
+[
+  {
+    "id": "v1-cpp-migration",
+    "date": "2026-03-13",
+    "title": "Switched to Acestep.cpp Backend",
+    "body": "This forks builds on top of the acestep.cpp project for native AceStep inference using zero Python/Gradio/etc",
+    "tags": ["backend", "experimental"]
+  }
+
+]

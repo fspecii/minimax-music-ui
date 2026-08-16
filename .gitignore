@@ -1,0 +1,10 @@
+node_modules/
+server/node_modules/
+audiomass-editor/node_modules/
+dist/
+data/audio/
+server/public/audio/
+models/
+*.log
+.env
+.DS_Store

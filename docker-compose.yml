@@ -1,0 +1,25 @@
+services:
+  minimax-music-ui:
+    build:
+      context: .
+      args:
+        # 86 = RTX 30xx · 89 = RTX 40xx · 120 = Blackwell
+        CUDA_ARCH: "86"
+    image: minimax-music-ui:latest
+    container_name: minimax-music-ui
+    ports:
+      - "3001:3001"
+    volumes:
+      # Download once:  hf download audio-cpp/MiniMax-Music3-GGUF --local-dir ./models/MiniMax-Music3-GGUF
+      - ./models:/models
+      - ./data:/data
+    environment:
+      MINIMAX_BACKEND: cuda
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    restart: unless-stopped
